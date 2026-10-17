@@ -158,8 +158,14 @@ Requires Node 20+. Releasing is documented in [RELEASING.md](./RELEASING.md).
 
 ## Status
 
-Early but usable. Core scheduling discovery, adoption, run history, and packaging are working. The
-UI and integrations are still evolving. Issues and PRs welcome.
+Pre-1.0 (current release: 0.7). Everything listed under [Features](#features) ships in that
+release. Known limits:
+
+- **Windows** — the installer is unsigned (SmartScreen warns on first run), and an edit made to a
+  task's *trigger* outside ChronosUI is not detected; external *command* edits are.
+- **Linux** — no packaged build; run from source against cron.
+
+Integrations beyond Telegram and macOS notifications are still being added. Issues and PRs welcome.
 
 ## License
 
