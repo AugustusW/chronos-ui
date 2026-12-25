@@ -36,6 +36,9 @@ describe('electron-builder config', () => {
     expect(b.mac.hardenedRuntime).toBe(true)
     expect(b.mac.entitlements).toBe('build/entitlements.mac.plist')
     expect(b.afterSign).toBe('scripts/notarize.mjs')
+    // electron-builder 26 notarizes by itself whenever APPLE_API_* is set: that would submit the app
+    // twice, and ignore CHRONOS_SKIP_NOTARIZE.
+    expect(b.mac.notarize).toBe(false)
   })
   it('icon assets exist (plan-advisor I-3)', () => {
     expect(existsSync(join(__dirname, '../build/icon.icns'))).toBe(true)

@@ -39,4 +39,12 @@ describe('quit guard', () => {
     g.requestQuit()
     expect(quit).toHaveBeenCalledTimes(1)
   })
+
+  it('lets windows close once a quit began elsewhere (SIGTERM, session end, the OS menu)', () => {
+    const quit = vi.fn()
+    const guard = createQuitGuard({ quit, platform: 'linux' })
+    guard.quitStarted()
+    expect(guard.shouldInterceptClose()).toBe(false)
+    expect(quit).not.toHaveBeenCalled()
+  })
 })

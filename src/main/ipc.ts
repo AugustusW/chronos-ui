@@ -13,6 +13,7 @@ import type { RunLog, JobRevision } from './db/schema'
 import type { RunSearchFilters } from './db/repositories'
 import type { WriteResult, BatchWriteResult } from './scheduler/types'
 import { buildDsn } from './services/pg-dsn'
+import { unwrapDbError } from './db/db-error'
 import type { TestConnectionResult, SwitchResult } from './services/backend-switch'
 import { RUN_SEARCH_PAGE_SIZE } from '../shared/dashboard-limits'
 
@@ -355,36 +356,47 @@ export async function handleJobsImportApply(deps: IpcDeps, payload: unknown): Pr
 }
 
 export function registerIpcHandlers(deps: IpcDeps): void {
-  ipcMain.handle(IPC.appGetVersion, () => handleGetVersion(deps.meta))
-  ipcMain.handle(IPC.jobsList, () => handleJobsList(deps))
-  ipcMain.handle(IPC.jobsReconcile, () => handleJobsList(deps))
-  ipcMain.handle(IPC.jobsCreate, (_e, p) => handleJobsCreate(deps, p))
-  ipcMain.handle(IPC.jobsUpdate, (_e, p) => handleJobsUpdate(deps, p))
-  ipcMain.handle(IPC.jobsEnable, (_e, p) => handleJobsEnable(deps, p))
-  ipcMain.handle(IPC.jobsDisable, (_e, p) => handleJobsDisable(deps, p))
-  ipcMain.handle(IPC.jobsDelete, (_e, p) => handleJobsDelete(deps, p))
-  ipcMain.handle(IPC.jobsAdopt, (_e, p) => handleJobsAdopt(deps, p))
-  ipcMain.handle(IPC.jobsUnadopt, (_e, p) => handleJobsUnadopt(deps, p))
-  ipcMain.handle(IPC.appTeardown, (_e, p) => handleAppTeardown(deps, p))
-  ipcMain.handle(IPC.jobsForget, (_e, p) => handleJobsForget(deps, p))
-  ipcMain.handle(IPC.jobsRunNow, (_e, p) => handleJobsRunNow(deps, p))
-  ipcMain.handle(IPC.runsListForJob, (_e, p) => handleRunsListForJob(deps, p))
-  ipcMain.handle(IPC.jobsRevisions, (_e, p) => handleJobRevisions(deps, p))
-  ipcMain.handle(IPC.jobsRestoreToScheduler, (_e, p) => handleJobRestoreToScheduler(deps, p))
-  ipcMain.handle(IPC.runsRecent, (_e, p) => handleRunsRecent(deps, p))
-  ipcMain.handle(IPC.jobsRunNowStreaming, (_e, p) => handleJobsRunNowStreaming(deps, p))
-  ipcMain.handle(IPC.jobsRunBatchCancel, () => handleJobsRunBatchCancel(deps))
-  ipcMain.handle(IPC.notifyGet, () => handleNotifyGet(deps))
-  ipcMain.handle(IPC.notifySave, (_e, p) => handleNotifySave(deps, p))
-  ipcMain.handle(IPC.notifyTest, () => handleNotifyTest(deps))
-  ipcMain.handle(IPC.jobsManagedCount, () => handleJobsManagedCount(deps))
-  ipcMain.handle(IPC.pgTestConnection, (_e, p) => handlePgTestConnection(deps, p))
-  ipcMain.handle(IPC.pgSaveSwitch, (_e, p) => handlePgSaveSwitch(deps, p))
-  ipcMain.handle(IPC.pgGetStatus, () => handlePgGetStatus(deps))
-  ipcMain.handle(IPC.dashboardSummary, () => handleDashboardSummary(deps))
-  ipcMain.handle(IPC.runsSearch, (_e, p) => handleRunsSearch(deps, p))
-  ipcMain.handle(IPC.jobsRunDurationTrend, (_e, p) => handleJobsRunDurationTrend(deps, p))
-  ipcMain.handle(IPC.jobsExportYaml, (_e, p) => handleJobsExportYaml(deps, p))
-  ipcMain.handle(IPC.jobsImportPreview, () => handleJobsImportPreview(deps))
-  ipcMain.handle(IPC.jobsImportApply, (_e, p) => handleJobsImportApply(deps, p))
+  // Electron forwards a rejected handler's message to the renderer, which shows it. One wrapper here
+  // keeps SQL and bound values out of every channel, including ones added later.
+  const handle = (channel: string, fn: (event: unknown, payload?: unknown) => unknown): void => {
+    ipcMain.handle(channel, async (event, payload) => {
+      try {
+        return await fn(event, payload)
+      } catch (err) {
+        throw unwrapDbError(err)
+      }
+    })
+  }
+  handle(IPC.appGetVersion, () => handleGetVersion(deps.meta))
+  handle(IPC.jobsList, () => handleJobsList(deps))
+  handle(IPC.jobsReconcile, () => handleJobsList(deps))
+  handle(IPC.jobsCreate, (_e, p) => handleJobsCreate(deps, p))
+  handle(IPC.jobsUpdate, (_e, p) => handleJobsUpdate(deps, p))
+  handle(IPC.jobsEnable, (_e, p) => handleJobsEnable(deps, p))
+  handle(IPC.jobsDisable, (_e, p) => handleJobsDisable(deps, p))
+  handle(IPC.jobsDelete, (_e, p) => handleJobsDelete(deps, p))
+  handle(IPC.jobsAdopt, (_e, p) => handleJobsAdopt(deps, p))
+  handle(IPC.jobsUnadopt, (_e, p) => handleJobsUnadopt(deps, p))
+  handle(IPC.appTeardown, (_e, p) => handleAppTeardown(deps, p))
+  handle(IPC.jobsForget, (_e, p) => handleJobsForget(deps, p))
+  handle(IPC.jobsRunNow, (_e, p) => handleJobsRunNow(deps, p))
+  handle(IPC.runsListForJob, (_e, p) => handleRunsListForJob(deps, p))
+  handle(IPC.jobsRevisions, (_e, p) => handleJobRevisions(deps, p))
+  handle(IPC.jobsRestoreToScheduler, (_e, p) => handleJobRestoreToScheduler(deps, p))
+  handle(IPC.runsRecent, (_e, p) => handleRunsRecent(deps, p))
+  handle(IPC.jobsRunNowStreaming, (_e, p) => handleJobsRunNowStreaming(deps, p))
+  handle(IPC.jobsRunBatchCancel, () => handleJobsRunBatchCancel(deps))
+  handle(IPC.notifyGet, () => handleNotifyGet(deps))
+  handle(IPC.notifySave, (_e, p) => handleNotifySave(deps, p))
+  handle(IPC.notifyTest, () => handleNotifyTest(deps))
+  handle(IPC.jobsManagedCount, () => handleJobsManagedCount(deps))
+  handle(IPC.pgTestConnection, (_e, p) => handlePgTestConnection(deps, p))
+  handle(IPC.pgSaveSwitch, (_e, p) => handlePgSaveSwitch(deps, p))
+  handle(IPC.pgGetStatus, () => handlePgGetStatus(deps))
+  handle(IPC.dashboardSummary, () => handleDashboardSummary(deps))
+  handle(IPC.runsSearch, (_e, p) => handleRunsSearch(deps, p))
+  handle(IPC.jobsRunDurationTrend, (_e, p) => handleJobsRunDurationTrend(deps, p))
+  handle(IPC.jobsExportYaml, (_e, p) => handleJobsExportYaml(deps, p))
+  handle(IPC.jobsImportPreview, () => handleJobsImportPreview(deps))
+  handle(IPC.jobsImportApply, (_e, p) => handleJobsImportApply(deps, p))
 }

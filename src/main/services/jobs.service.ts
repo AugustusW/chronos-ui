@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import { dbErrorMessage } from '../db/db-error'
 import type { Repositories } from '../db/repositories'
 import type { Job } from '../db/schema'
 import type { AdoptionSpec, BatchWriteResult, SchedulerAdapter, WriteResult } from '../scheduler/types'
@@ -90,7 +91,7 @@ export function createJobsService(deps: JobsServiceDeps): JobsService {
     try {
       await repos.jobRevisions.record({ jobId, source, ...diff })
     } catch (e) {
-      console.warn(`[jobs.service] could not record ${source} revision for job ${jobId}:`, e)
+      console.warn(`[jobs.service] could not record ${source} revision for job ${jobId}:`, dbErrorMessage(e))
     }
   }
 
@@ -192,7 +193,7 @@ export function createJobsService(deps: JobsServiceDeps): JobsService {
         lastDriftSignature.set(dbJob.id, signature)
       } catch (e) {
         // list() is a read path the whole UI depends on; never fail it over bookkeeping.
-        console.warn(`[jobs.service] could not record external revision for job ${dbJob.id}:`, e)
+        console.warn(`[jobs.service] could not record external revision for job ${dbJob.id}:`, dbErrorMessage(e))
       }
     }
   }
@@ -207,7 +208,7 @@ export function createJobsService(deps: JobsServiceDeps): JobsService {
       // path already gets this right, and the two must not disagree.
       lastDriftSignature.set(jobId, null)
     } catch (e) {
-      console.warn(`[jobs.service] could not record drift resolution for job ${jobId}:`, e)
+      console.warn(`[jobs.service] could not record drift resolution for job ${jobId}:`, dbErrorMessage(e))
     }
   }
 

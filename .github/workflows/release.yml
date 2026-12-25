@@ -22,8 +22,7 @@ permissions:
 
 jobs:
   windows:
-    # Pinned to windows-2022 (not windows-latest, now windows-2025): node-gyp 10.x can't locate
-    # Visual Studio on the 2025 image, and rebuild-native.mjs compiles better-sqlite3 from source.
+    # The image every released installer has been built on. ci.yml's package job uses the same one.
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
@@ -31,22 +30,30 @@ jobs:
           ref: ${{ github.event.inputs.tag || github.ref }}
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
       - uses: actions/setup-go@v5
         with:
           go-version: '>=1.25'
       - name: Install
-        run: npm ci
+        run: npm ci --ignore-scripts
       - name: Build exe (unsigned)
         run: npm run dist:win
         env:
           # No Windows code-signing cert: ensure electron-builder does not attempt signing.
           CSC_LINK: ''
           CSC_KEY_PASSWORD: ''
-      - name: Upload to GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ github.event.inputs.tag || github.ref_name }}
-          fail_on_unmatched_files: false
-          files: dist/*.exe
+      # A draft until the .dmg is there too: publishing here would make a Windows-only release the
+      # latest one while the macOS build is still being notarized. RELEASING.md has the publish step.
+      # An existing release keeps its state, so re-running this for a published tag does not hide it.
+      - name: Attach to the GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/*.exe --clobber
+          else
+            gh release create "$TAG" dist/*.exe --draft --verify-tag --title "$TAG" --notes ''
+          fi

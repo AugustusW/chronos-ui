@@ -6,6 +6,36 @@ All notable changes to ChronosUI are documented here. The format is based on
 
 ## [Unreleased]
 
+## [0.8.0] — 2026-12-25
+
+Moves ChronosUI onto a supported Electron. Nothing about how it works has changed, and existing
+databases open as they are.
+
+### Changed
+- **macOS 13 (Ventura) or later is now required.** Electron 45 does not run on macOS 12; 0.7.0 is
+  the last version that does.
+- **Electron 41 → 45.** Electron 41 no longer receives security fixes.
+- macOS may ask again whether ChronosUI can send notifications: they now go through the system's
+  current notification API. A notification the system refuses is written to the app's log.
+- The dialog for importing a YAML file opens in Downloads the first time.
+
+### Fixed
+- **With a Postgres database, quitting closed the window but left the app running.** Only Force Quit
+  ended it. It now quits.
+- **A Postgres database that could not be reached on `localhost` was reported with an empty
+  message.** It now says why, for example `connect ECONNREFUSED 127.0.0.1:5432`.
+
+### Security
+- Updated every dependency that ships in the app, including `drizzle-orm`, whose older versions did
+  not escape identifiers (ChronosUI did not use the affected functions). `npm audit --omit=dev`
+  reports none; what remains is in build tools and is not part of the installers.
+
+### Development
+- Node 22.13 or later. Install with `npm install --ignore-scripts`; without the flag npm runs
+  node-gyp for a package that has nothing to compile, and that needs Python.
+- `npm run smoke` opens the packaged app in isolation and checks that it works. CI runs it on macOS
+  and Windows.
+
 ## [0.7.0] — 2026-09-06
 
 A job now remembers what it used to be.
@@ -227,7 +257,8 @@ Windows fixes, plus one that turned out to affect every platform.
 - Initial public release: read your native scheduler (crontab on macOS/Linux, Task Scheduler on
   Windows) in a GUI, adopt jobs to record output, run-now with live output.
 
-[Unreleased]: https://github.com/AugustusW/chronos-ui/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/AugustusW/chronos-ui/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/AugustusW/chronos-ui/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/AugustusW/chronos-ui/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/AugustusW/chronos-ui/compare/v0.5.1...v0.6.0
 [0.5.1]: https://github.com/AugustusW/chronos-ui/compare/v0.5.0...v0.5.1

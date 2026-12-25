@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import { unwrapDbError } from './db/db-error'
 
 /** Minimal slice of an EventEmitter (process / Electron app) — keeps this unit-testable. */
 export interface CrashGuardEmitter {
@@ -34,14 +35,15 @@ function detailToString(detail: unknown): string {
  * the app is kept alive. This turns a hard crash into a visible, debuggable error.
  */
 export function installCrashGuards(deps: CrashGuardDeps): void {
-  const log = deps.log ?? ((message: string, detail: unknown): void => { console.error(message, detail) })
+  const log = deps.log ?? ((message: string, detail: unknown): void => { console.error(message, detailToString(detail)) })
   const showError = deps.showError ?? ((): void => {})
 
   // Reentrancy guard: if log/showError themselves throw, the resulting uncaughtException must NOT
   // re-enter report() — that would be an infinite loop (stack overflow). Drop nested reports.
   let reporting = false
-  function report(kind: string, detail: unknown): void {
+  function report(kind: string, raw: unknown): void {
     if (reporting) return
+    const detail = unwrapDbError(raw)
     reporting = true
     try {
       log(`[main] ${kind} — app kept alive`, detail)

@@ -18,6 +18,15 @@ REPO="${CHRONOS_RELEASE_REPO:-AugustusW/chronos-ui}"
 upload=1
 [ "${1:-}" = "--no-upload" ] && upload=0
 
+if [ "$upload" -eq 1 ]; then
+  tag="v$(node -p "require('./package.json').version")"
+  gh release view "$tag" --repo "$REPO" >/dev/null || {
+    echo "error: no release for $tag yet. CI drafts it once the Windows build finishes; wait for that," >&2
+    echo "       or use --no-upload. Checked now because notarizing takes minutes." >&2
+    exit 1
+  }
+fi
+
 for var in APPLE_API_KEY APPLE_API_KEY_ID APPLE_API_ISSUER; do
   if [ -z "${!var:-}" ]; then
     echo "error: $var is not set. Run 'source ~/.config/chronos-ui/notarize.env' first." >&2
@@ -32,6 +41,9 @@ dmg="dist/ChronosUI-${version}-arm64.dmg"
 
 echo "==> Building ${version}"
 npm run dist:mac
+
+echo "==> Opening the packaged app"
+npm run smoke
 
 [ -f "$dmg" ] || { echo "error: expected $dmg, which the build did not produce." >&2; exit 1; }
 
@@ -52,11 +64,12 @@ echo "==> Uploading to release v${version}"
 gh release upload "v${version}" "$dmg" --clobber --repo "$REPO"
 
 echo "==> Verifying the release now carries both installers"
-names=$(gh api "repos/${REPO}/releases/tags/v${version}" --jq '.assets[].name')
+# `gh release view`, not the releases/tags API: the API does not return drafts.
+names=$(gh release view "v${version}" --repo "$REPO" --json assets --jq '.assets[].name')
 echo "$names" | sed 's/^/  /'
 grep -q '\.dmg$' <<<"$names" || { echo "error: no .dmg on the release after upload." >&2; exit 1; }
 grep -q '\.exe$' <<<"$names" || {
   echo "warning: no .exe on the release. The Windows build runs in CI on the tag push;" >&2
   echo "         check Actions, or: gh workflow run release.yml --repo ${REPO} -f tag=v${version}" >&2
 }
-echo "==> Done."
+echo "==> Done. If the release is still a draft, publish it: see RELEASING.md."

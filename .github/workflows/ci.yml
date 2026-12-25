@@ -4,6 +4,8 @@ on:
     branches: [main]
   pull_request:
 
+# `npm ci --ignore-scripts`: better-sqlite3 carries a binding.gyp, so npm would run node-gyp, which
+# wants Python and a compiler only to find there is nothing to build.
 jobs:
   check:
     strategy:
@@ -15,11 +17,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
           cache-dependency-path: package-lock.json
       - name: Install
-        run: npm ci
+        run: npm ci --ignore-scripts
       - name: Lint
         run: npm run lint
       - name: Typecheck
@@ -28,6 +30,42 @@ jobs:
         run: npm test
       - name: Build
         run: npm run build
+
+  # Package the app and open it. Everything above runs against source and a stubbed Electron, so it
+  # stays green for an app that cannot open its window. Same Windows image as release.yml.
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            target: --mac --arm64 -c.mac.identity=-
+          - os: windows-2022
+            target: --win --x64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '>=1.25'
+          cache-dependency-path: schedmgr/go.sum
+      - run: npm ci --ignore-scripts
+      - run: npm run stage:schedmgr
+      - run: npm run build
+      - run: npm run verify:native
+      - name: Package (not for distribution)
+        run: npx electron-builder ${{ matrix.target }} --dir --publish never
+        env:
+          CHRONOS_SKIP_NOTARIZE: '1'
+          CSC_LINK: ''
+      - name: Open the packaged app
+        run: npm run smoke
+        timeout-minutes: 5
 
   # Postgres-backed data-layer tests. GitHub Actions `services:` only run on Linux runners, so this
   # is a dedicated ubuntu job (the `check` matrix is macOS/Windows). It sets TEST_PG_URL so the
@@ -50,11 +88,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
           cache-dependency-path: package-lock.json
       - name: Install
-        run: npm ci
+        run: npm ci --ignore-scripts
       - name: Test (Postgres + SQLite)
         run: npm test
         env:

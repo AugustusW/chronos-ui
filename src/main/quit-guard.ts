@@ -18,6 +18,8 @@
 export interface QuitGuard {
   /** Quit for real: mark the intent, then ask Electron to quit. */
   requestQuit(): void
+  /** Electron has begun quitting on its own: a signal, the session ending, the OS menu. */
+  quitStarted(): void
   /** True when a window `close` should be cancelled and the window hidden instead. */
   shouldInterceptClose(): boolean
   /** Test seam: whether requestQuit has been called. */
@@ -37,6 +39,9 @@ export function createQuitGuard(deps: QuitGuardDeps): QuitGuard {
     requestQuit() {
       quitting = true
       deps.quit()
+    },
+    quitStarted() {
+      quitting = true
     },
     shouldInterceptClose() {
       // macOS keeps the app alive with no windows by convention, and its own close is not a quit —

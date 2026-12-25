@@ -95,6 +95,7 @@ export function createElectronNotifier(): NativeNotifier {
     show: ({ title, body, onClick }) => {
       const n = new Notification({ title, body })
       n.on('click', onClick)
+      n.on('failed', (_event, error) => console.warn('[native-notify] the system refused a notification:', error))
       n.show()
     }
   }

@@ -1,5 +1,5 @@
 import { resolve } from 'path'
-import { defineConfig, externalizeDepsPlugin } from 'electron-vite'
+import { defineConfig } from 'electron-vite'
 import vue from '@vitejs/plugin-vue'
 import { viteStaticCopy } from 'vite-plugin-static-copy'
 import { buildCspContent } from './src/main/window-security'
@@ -24,8 +24,11 @@ const injectCsp = {
 export default defineConfig({
   main: {
     plugins: [
-      externalizeDepsPlugin(),
       viteStaticCopy({
+        // electron-vite builds the main process as Vite's `ssr` environment. The plugin defaults to
+        // `client` and skips every other one without a word, so leaving this out ships an app with
+        // no migrations from a build that still reports success.
+        environment: 'ssr',
         targets: [
           {
             // Copy the entire migrations folder (*.sql + meta/_journal.json + snapshots)
@@ -33,14 +36,18 @@ export default defineConfig({
             // in a packaged (asar-unpacked) build. Using '**/*' ensures the meta/
             // subfolder is included — drizzle-orm's migrate() requires meta/_journal.json
             // to know which SQL files to apply and in what order.
+            // stripBase drops the leading `src/main/db/migrations`, which the plugin would otherwise
+            // recreate under `dest`.
             src: 'src/main/db/migrations/**/*',
-            dest: 'migrations'
+            dest: 'migrations',
+            rename: { stripBase: 4 }
           },
           {
             // Postgres migration set (per-dialect). resolveMigrationsPaths() picks the
             // matching folder at runtime based on the active backend.
             src: 'src/main/db/migrations.pg/**/*',
-            dest: 'migrations.pg'
+            dest: 'migrations.pg',
+            rename: { stripBase: 4 }
           }
         ]
       })
@@ -48,7 +55,6 @@ export default defineConfig({
     build: { rollupOptions: { input: { index: resolve('src/main/index.ts') } } }
   },
   preload: {
-    plugins: [externalizeDepsPlugin()],
     build: {
       rollupOptions: {
         input: { index: resolve('src/preload/index.ts') },
