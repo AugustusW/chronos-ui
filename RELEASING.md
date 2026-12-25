@@ -101,6 +101,8 @@ stops running, re-enable it from the Actions tab.
 ## Windows SmartScreen
 
 The Windows installer is unsigned, so SmartScreen shows "Windows protected your PC" on first run.
-Click **More info → Run anyway**. To remove the warning, add a Windows code-signing cert
-(Authenticode) — set `CSC_LINK` / `CSC_KEY_PASSWORD` on the repo and re-add signing to the
+Click **More info → Run anyway**. With Smart App Control on (Windows 11) there is no such choice: an
+unsigned installer is usually blocked, and a single app cannot be allowed.
+
+To fix this, add a Windows code-signing cert (Authenticode) — set `CSC_LINK` / `CSC_KEY_PASSWORD` on the repo and re-add signing to the
 Windows job, or use Azure Trusted Signing.

@@ -26,7 +26,7 @@
 👉 **下載最新版：https://github.com/AugustusW/chronos-ui/releases/latest**
 
 - **macOS** — `.dmg`（已簽章 + 公證；Apple Silicon，macOS 13 以上）
-- **Windows** — `.exe` 安裝檔（NSIS），Windows 10 以上。目前未簽章，首次開啟請點 *More info → Run anyway* 略過 SmartScreen。
+- **Windows** — `.exe` 安裝檔（NSIS），Windows 10 以上。目前未簽章，首次開啟請點 *More info → Run anyway* 略過 SmartScreen。Windows 11 若開啟「**智慧型應用程式控制**」，通常會封鎖未簽章的安裝檔，而且無法只放行單一程式。
 
 或[從原始碼建置](#開發)。
 
@@ -111,7 +111,7 @@ npm run build    # 生產建置
 
 1.0 之前（目前版本 0.8）。[功能](#功能)列出的項目都已包含在這一版。已知限制：
 
-- **Windows**：安裝檔未簽章（第一次執行會出現 SmartScreen 警告）；在 ChronosUI 以外修改工作的*觸發條件*偵測不到，修改*指令*則偵測得到。
+- **Windows**：安裝檔未簽章（第一次執行會出現 SmartScreen 警告；開啟智慧型應用程式控制時通常會被封鎖）；在 ChronosUI 以外修改工作的*觸發條件*偵測不到，修改*指令*則偵測得到。
 - **Linux**：沒有打包版本，要從原始碼執行，搭配 cron。
 
 Telegram 與 macOS 通知以外的整合還在陸續加入。歡迎 issue 與 PR。

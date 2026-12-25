@@ -430,25 +430,29 @@ describe('boot-time notify-flush agent refresh (macOS)', () => {
   }
 
   it('rewrites an agent left behind by an older build', async () => {
+    const launchctl = vi.fn(exec)
     const s = await seed(true)
     const built = await buildMainDeps(fakeApp, {
       exec, platform: 'darwin', appRoot: APP_ROOT, resourcesPath: '/x',
-      dbPath: s.dbFile, launchAgentsDir: s.laDir
+      dbPath: s.dbFile, launchAgentsDir: s.laDir, launchctl
     })
     // The unit tests prove refreshIfStale is correct; this proves boot actually calls it. Deleting
     // the bootstrap call leaves those unit tests green and the bug fully restored.
     expect(readFileSync(s.plist, 'utf8')).toContain('<string>/bin/sh</string>')
+    expect(launchctl.mock.calls.map(([, args]) => args[0])).toEqual(['bootout', 'bootstrap'])
     await built.handle.close()
     rmSync(s.dir, { recursive: true, force: true })
   })
 
   it('leaves it alone when notifications are off — refreshing would revive a disabled entry', async () => {
+    const launchctl = vi.fn(exec)
     const s = await seed(false)
     const built = await buildMainDeps(fakeApp, {
       exec, platform: 'darwin', appRoot: APP_ROOT, resourcesPath: '/x',
-      dbPath: s.dbFile, launchAgentsDir: s.laDir
+      dbPath: s.dbFile, launchAgentsDir: s.laDir, launchctl
     })
     expect(readFileSync(s.plist, 'utf8')).toBe(LEGACY)
+    expect(launchctl).not.toHaveBeenCalled()
     await built.handle.close()
     rmSync(s.dir, { recursive: true, force: true })
   })
