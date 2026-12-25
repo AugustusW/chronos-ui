@@ -140,7 +140,7 @@ describe('where database errors leave the main process', () => {
       .filter((f) => f.endsWith('.ts'))
       .flatMap((f) => readFileSync(join(dir, f), 'utf8').split('\n').map((line) => `${f}: ${line.trim()}`))
       .filter((line) => /console\.(warn|error|log)\(.*,\s*(e|err|error)\)/.test(line))
-    expect(raw.filter((line) => !line.startsWith('services/native-notify'))).toEqual([])
+    expect(raw).toEqual([])
   })
 
   it('crash guard: neither the log nor the dialog shows bound parameters', async () => {
