@@ -52,3 +52,28 @@ jobs:
 
           echo
           echo "Both installers present."
+
+      # Releases start as drafts, and a forgotten draft is invisible above: the latest published
+      # release is still the previous, complete one. The tag is what shows a release was started.
+      - name: The newest tag must be published within two days
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          published=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.tag_name')
+          read -r newest type sha < <(gh api --paginate "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/v" \
+            --jq '.[] | "\(.ref | ltrimstr("refs/tags/")) \(.object.type) \(.object.sha)"' | sort -V | tail -1)
+          if [ "$type" = tag ]; then
+            date=$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$sha" --jq '.tagger.date')
+          else
+            date=$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$sha" --jq '.committer.date')
+          fi
+          age=$(( ($(date +%s) - $(date -d "$date" +%s)) / 3600 ))
+          echo "Newest tag: $newest (${age}h old). Latest published release: $published"
+
+          if [ "$newest" != "$published" ] && [ "$age" -ge 48 ]; then
+            echo "::error::$newest was tagged ${age}h ago and is still not published. See RELEASING.md."
+            exit 1
+          fi

@@ -61,6 +61,36 @@ describe('startRetentionSweep (review #4)', () => {
 })
 
 describe('pgQuitDrain (T12)', () => {
+  it('quits after a few seconds even if the pool never finishes closing', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const warn = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      const quit = vi.fn()
+      const done = pgQuitDrain({ dialect: 'postgres', close: () => new Promise<void>(() => {}) }, { quit })!()
+      await vi.advanceTimersByTimeAsync(5_000)
+      await done
+      expect(quit).toHaveBeenCalledOnce()
+    } finally {
+      vi.useRealTimers()
+      warn.mockRestore()
+    }
+  })
+
+  it('does not ask to quit again while the first quit is still being handled', async () => {
+    // Electron drains microtasks before before-quit returns to native code, and an idle pool closes
+    // within them. A quit() made there is undone when the prevented quit returns: the windows close
+    // and the process stays.
+    let handlingBeforeQuit = true
+    const quitDuringHandler: boolean[] = []
+    const drain = pgQuitDrain({ dialect: 'postgres', close: async () => {} }, { quit: () => { quitDuringHandler.push(handlingBeforeQuit) } })
+    const done = drain!()
+    for (let i = 0; i < 20; i++) await Promise.resolve()
+    await new Promise<void>((resolve) => process.nextTick(resolve))
+    handlingBeforeQuit = false
+    await done
+    expect(quitDuringHandler).toEqual([false])
+  })
+
   it('returns null for a sqlite handle — caller keeps its existing fire-and-forget close()', () => {
     const close = vi.fn(async () => {})
     const app = { quit: vi.fn() }

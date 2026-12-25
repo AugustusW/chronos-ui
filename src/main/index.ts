@@ -11,6 +11,7 @@ import { watchDbForChanges } from './db/watch'
 import type { DatabaseHandle } from './db/client'
 import { createTray, type TrayHandle } from './tray'
 import { createNativeNotifyService, createElectronNotifier, type NativeNotifyHandle } from './services/native-notify.service'
+import { dbErrorMessage } from './db/db-error'
 import { installNavigationHardening } from './window-security'
 import type { RunEvent } from '../shared/ipc-contract'
 import type { SaveDialogOptions, OpenDialogOptions } from 'electron'
@@ -105,7 +106,7 @@ app.whenReady().then(async () => {
   stopCheckpoint = startCheckpointTimer(dbHandle)
   // Bound the otherwise insert-only run history: prune on launch + daily while open (review #4).
   stopRetention = startRetentionSweep(built.pruneRunLogs, {
-    onError: (e) => console.warn('chronos: run-log retention sweep failed:', e)
+    onError: (e) => console.warn('chronos: run-log retention sweep failed:', dbErrorMessage(e))
   })
   registerIpcHandlers(built.deps)
   createWindow()
@@ -141,6 +142,7 @@ app.whenReady().then(async () => {
 })
 
 app.on('before-quit', (e) => {
+  quitGuard.quitStarted()
   tray?.destroy(); tray = null
   nativeNotify = null // no OS resource to release (unlike tray's icon) — just stop the RunEvent hook
   stopCheckpoint?.()

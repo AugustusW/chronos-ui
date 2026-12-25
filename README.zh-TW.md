@@ -25,8 +25,8 @@
 
 👉 **下載最新版：https://github.com/AugustusW/chronos-ui/releases/latest**
 
-- **macOS** — `.dmg`（已簽章 + 公證；Apple Silicon）
-- **Windows** — `.exe` 安裝檔（NSIS）。目前未簽章，首次開啟請點 *More info → Run anyway* 略過 SmartScreen。
+- **macOS** — `.dmg`（已簽章 + 公證；Apple Silicon，macOS 13 以上）
+- **Windows** — `.exe` 安裝檔（NSIS），Windows 10 以上。目前未簽章，首次開啟請點 *More info → Run anyway* 略過 SmartScreen。
 
 或[從原始碼建置](#開發)。
 
@@ -98,18 +98,18 @@ tccutil reset All com.augustusw.chronos-ui
 ```bash
 git clone https://github.com/AugustusW/chronos-ui.git
 cd chronos-ui
-npm install
+npm install --ignore-scripts   # 沒有需要編譯的東西
 npm run dev      # 啟動 app
 npm test         # 單元測試
 npm run lint     # lint
 npm run build    # 生產建置
 ```
 
-需要 Node 20+。發佈流程見 [RELEASING.md](./RELEASING.md)。
+需要 Node 22.13+（建議 24）。發佈流程見 [RELEASING.md](./RELEASING.md)。
 
 ## 狀態
 
-1.0 之前（目前版本 0.7）。[功能](#功能)列出的項目都已包含在這一版。已知限制：
+1.0 之前（目前版本 0.8）。[功能](#功能)列出的項目都已包含在這一版。已知限制：
 
 - **Windows**：安裝檔未簽章（第一次執行會出現 SmartScreen 警告）；在 ChronosUI 以外修改工作的*觸發條件*偵測不到，修改*指令*則偵測得到。
 - **Linux**：沒有打包版本，要從原始碼執行，搭配 cron。

@@ -29,15 +29,12 @@ import { writeBackendConfig, type BackendConfigFile, type ConfigApp } from '../d
 import { schedmgrDbDescriptor } from '../scheduler/descriptor'
 import type { SchedulerAdapter } from '../scheduler/types'
 import { redactDsn } from './pg-dsn'
+import { dbErrorMessage } from '../db/db-error'
 import { pgSecretStore, pgSecretDelete, type PgSecretDeps } from './pg-secret'
 
 /** Keychain service ChronosUI stores the active Postgres DSN under (mirrors the literal string
  *  already exercised by tests/bootstrap.test.ts + tests/scheduler/descriptor.test.ts). */
 export const PG_DSN_SERVICE = 'com.augustusw.chronos-ui/pg-dsn'
-
-function errMessage(err: unknown): string {
-  return err instanceof Error ? err.message : String(err)
-}
 
 /** redactDsn (pg-dsn.ts) is anchored at the START of a bare DSN string — exactly right for "log
  *  this DSN safely", but a driver/parser error can embed the DSN mid-sentence (e.g. "invalid
@@ -49,7 +46,7 @@ function errMessage(err: unknown): string {
  *  value accidentally matching unrelated text elsewhere in the message (e.g. a password of "p"
  *  must not turn "password authentication failed" into "***assword authentication failed"). */
 function redactError(err: unknown, dsn: string): string {
-  const message = errMessage(err)
+  const message = dbErrorMessage(err)
   if (message.includes(dsn)) return message.split(dsn).join(redactDsn(dsn))
   return redactDsn(message)
 }

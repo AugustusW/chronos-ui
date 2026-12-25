@@ -9,9 +9,9 @@
 // jsdom-based tests.
 //
 // Rather than depend on a Node version or a `NODE_OPTIONS=--no-experimental-webstorage`
-// flag (which Node 20 — the version the CI pins — rejects as an unknown option),
+// flag (which older Node versions reject as an unknown option),
 // install a clean, spec-compliant in-memory Storage for the test run. This is robust
-// across Node 20/22/24/25 and a no-op in node-environment test files (no `window`).
+// across Node versions and a no-op in node-environment test files (no `window`).
 class MemoryStorage {
   private store = new Map<string, string>()
   get length(): number {

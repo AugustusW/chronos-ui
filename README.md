@@ -26,8 +26,8 @@ durations, and on-demand runs.
 
 👉 **Download the latest release: https://github.com/AugustusW/chronos-ui/releases/latest**
 
-- **macOS** — `.dmg` (signed + notarized; Apple Silicon)
-- **Windows** — `.exe` installer (NSIS). Currently unsigned, so on first run click
+- **macOS** — `.dmg` (signed + notarized; Apple Silicon, macOS 13 or later)
+- **Windows** — `.exe` installer (NSIS), Windows 10 or later. Currently unsigned, so on first run click
   *More info → Run anyway* past SmartScreen.
 
 Or [build from source](#develop).
@@ -147,18 +147,18 @@ tccutil reset All com.augustusw.chronos-ui
 ```bash
 git clone https://github.com/AugustusW/chronos-ui.git
 cd chronos-ui
-npm install
+npm install --ignore-scripts   # nothing needs compiling
 npm run dev      # launch the app
 npm test         # unit tests
 npm run lint     # lint
 npm run build    # production build
 ```
 
-Requires Node 20+. Releasing is documented in [RELEASING.md](./RELEASING.md).
+Requires Node 22.13+ (24 recommended). Releasing is documented in [RELEASING.md](./RELEASING.md).
 
 ## Status
 
-Pre-1.0 (current release: 0.7). Everything listed under [Features](#features) ships in that
+Pre-1.0 (current release: 0.8). Everything listed under [Features](#features) ships in that
 release. Known limits:
 
 - **Windows** — the installer is unsigned (SmartScreen warns on first run), and an edit made to a

@@ -20,7 +20,7 @@ One command does all of it:
 ```bash
 # after bumping the version, committing and tagging (see "Cutting a release")
 source ~/.config/chronos-ui/notarize.env
-npm run release:mac                 # build, notarize, staple, upload, then verify the release
+npm run release:mac                 # build, open the app, notarize, staple, upload, verify
 npm run release:mac -- --no-upload  # stop before touching the GitHub Release
 ```
 
@@ -39,6 +39,9 @@ VER=$(node -p "require('./package.json').version")
 # 1. build, sign, and notarize the .app (electron-builder afterSign hook → notarytool)
 npm run dist:mac          # → dist/ChronosUI-$VER-arm64.dmg (the .app inside is stapled)
 
+# 1b. open the packaged app in isolation and check it works
+npm run smoke
+
 # 2. notarize + staple the .dmg itself (so the download has no Gatekeeper prompt)
 xcrun notarytool submit "dist/ChronosUI-$VER-arm64.dmg" \
   --key "$APPLE_API_KEY" --key-id "$APPLE_API_KEY_ID" --issuer "$APPLE_API_ISSUER" --wait
@@ -54,7 +57,8 @@ gh release upload "v$VER" "dist/ChronosUI-$VER-arm64.dmg" --clobber --repo Augus
 ## Windows — CI build (unsigned)
 
 `release.yml` runs on a `v*` tag push (or **Actions → Release → Run workflow** with the tag) and
-uploads `ChronosUI-Setup-<ver>.exe` to the Release. No secrets required.
+uploads `ChronosUI-Setup-<ver>.exe` to the Release, creating it as a **draft** if it does not exist.
+No secrets required.
 
 ```bash
 gh workflow run release.yml --repo AugustusW/chronos-ui -f tag=v<ver>
@@ -69,14 +73,22 @@ git push origin v0.1.2          # → triggers the Windows CI build
 
 # then, on a Mac with the signing key:
 source ~/.config/chronos-ui/notarize.env && npm run release:mac
+
+# both installers attached? add the notes and publish:
+gh release edit v0.1.2 --repo AugustusW/chronos-ui --draft=false --latest --notes-file <notes.md>
 ```
+
+The release stays a draft until then, so nobody is offered a version with one platform missing.
+Before tagging, the `package` jobs in CI must be green: they open the packaged app on both platforms.
 
 Both installers must end up on the Release. See "If the macOS build is forgotten" below.
 
 ## If the macOS build is forgotten
 
 `.github/workflows/verify-release-assets.yml` checks, daily and whenever a Release is published or
-edited, that the newest release carries both a `.dmg` and an `.exe`, and fails if either is absent.
+edited, that the newest published release carries both a `.dmg` and an `.exe`. It also fails when the
+newest `v*` tag is more than two days old and still not published, which is what a forgotten macOS
+build looks like now that releases start as drafts.
 
 This is the check v0.4.0 needed. CI was green, the Release existed, the Windows installer was
 attached, and the macOS one simply was not, so nothing indicated a problem for 20 days while the

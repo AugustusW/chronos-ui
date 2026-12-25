@@ -24,6 +24,7 @@ import { makeRunEmitter, type WebContentsLike } from './runner/run-emitter'
 import { createBatchRunner } from './runner/batch-run'
 import { pgSecretRead } from './services/pg-secret'
 import { redactDsn } from './services/pg-dsn'
+import { dbErrorMessage } from './db/db-error'
 import { testConnection, switchToPostgres, switchToSqlite, type SwitchResult, type TestConnectionResult } from './services/backend-switch'
 import type { IpcDeps } from './ipc'
 import type { RunEvent, PgStatus, RunDurationTrendPoint } from '../shared/ipc-contract'
@@ -61,7 +62,7 @@ function packagedBundlePath(isPackaged: boolean, resourcesPath: string): string 
  *  imported) since exporting that function would mean growing backend-switch.ts's public surface
  *  for a single external caller; this is a 2-line pure string helper. */
 function redactBootError(err: unknown, dsn: string): string {
-  const message = err instanceof Error ? err.message : String(err)
+  const message = dbErrorMessage(err)
   return message.includes(dsn) ? message.split(dsn).join(redactDsn(dsn)) : redactDsn(message)
 }
 
@@ -319,7 +320,7 @@ export async function buildMainDeps(app: App, opts: BuildOpts = {}): Promise<Bui
     const ns = await repos.notifySettings.get()
     if (ns.enabled && ns.windowMin >= 1) await flushScheduler.refreshIfStale(ns.windowMin)
   } catch (err) {
-    console.warn('[bootstrap] notify-flush agent refresh skipped:', (err as Error).message)
+    console.warn('[bootstrap] notify-flush agent refresh skipped:', dbErrorMessage(err))
   }
 
   const service = createJobsService({

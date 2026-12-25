@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import { dbErrorMessage } from './db-error'
 import { createDatabase, type BackendConfig, type DatabaseHandle } from './client'
 import { runMigrations } from './migrate'
 
@@ -12,9 +13,11 @@ export async function drainPgHandle(handle: Pick<DatabaseHandle, 'close'>): Prom
   try {
     await handle.close()
   } catch (err) {
-    console.error('chronos: postgres pool drain failed (continuing anyway):', err)
+    console.error('chronos: postgres pool drain failed (continuing anyway):', dbErrorMessage(err))
   }
 }
+
+const QUIT_DRAIN_TIMEOUT_MS = 5_000
 
 /** T12: the `before-quit` handling a possibly-postgres DatabaseHandle needs. SQLite's close() is
  *  synchronous internally (a fire-and-forget close from the caller is safe — nothing async races
@@ -32,7 +35,20 @@ export function pgQuitDrain(
 ): (() => Promise<void>) | null {
   if (!handle || handle.dialect !== 'postgres') return null
   return async () => {
-    await drainPgHandle(handle)
+    // A query stuck on a dead connection keeps the pool open; do not let it keep the app open too.
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const giveUp = new Promise<void>((resolve) => {
+      timer = setTimeout(() => {
+        console.error(`chronos: postgres pool still open after ${QUIT_DRAIN_TIMEOUT_MS / 1000}s; quitting anyway`)
+        resolve()
+      }, QUIT_DRAIN_TIMEOUT_MS)
+    })
+    await Promise.race([drainPgHandle(handle), giveUp])
+    clearTimeout(timer)
+    // Not in the same turn: an idle pool closes in microtasks, which run before before-quit has
+    // returned to Electron. A quit() made there is cancelled along with the one being prevented, and
+    // the app is left running without a window.
+    await new Promise((resolve) => setImmediate(resolve))
     app.quit()
   }
 }

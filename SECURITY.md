@@ -2,12 +2,12 @@
 
 ## Supported versions
 
-ChronosUI is pre-1.0. Security fixes land on the latest released `0.1.x` and `main`; older
-builds are not separately patched — please update to the latest release.
+ChronosUI is pre-1.0. Security fixes land on the latest release and `main`; older builds are not
+separately patched — please update to the latest release.
 
 | Version        | Supported          |
 |----------------|--------------------|
-| latest `0.1.x` | ✅                 |
+| latest release | ✅                 |
 | older          | ❌ (please update) |
 
 ## Reporting a vulnerability
