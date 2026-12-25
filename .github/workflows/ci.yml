@@ -39,7 +39,7 @@ jobs:
       matrix:
         include:
           - os: macos-latest
-            target: --mac --arm64 -c.mac.identity=-
+            target: --mac --arm64 -c.mac.identity=- --dir
           - os: windows-2022
             target: --win --x64
     runs-on: ${{ matrix.os }}
@@ -59,13 +59,29 @@ jobs:
       - run: npm run build
       - run: npm run verify:native
       - name: Package (not for distribution)
-        run: npx electron-builder ${{ matrix.target }} --dir --publish never
+        run: npx electron-builder ${{ matrix.target }} --publish never
         env:
           CHRONOS_SKIP_NOTARIZE: '1'
           CSC_LINK: ''
       - name: Open the packaged app
         run: npm run smoke
         timeout-minutes: 5
+      - name: Upgrade from the last release, open, uninstall
+        if: runner.os == 'Windows'
+        shell: pwsh
+        timeout-minutes: 10
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The newest release of another version, so this stays an upgrade once this one is published.
+          $current = 'v' + (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $tag = gh release list --repo AugustusW/chronos-ui --exclude-drafts --exclude-pre-releases --json tagName --jq '.[].tagName' | Where-Object { $_ -ne $current } | Select-Object -First 1
+          if (-not $tag) { throw 'found no earlier release' }
+          gh release download $tag --repo AugustusW/chronos-ui --pattern '*.exe' --dir previous
+          if ($LASTEXITCODE -ne 0) { throw 'could not download the last release' }
+          $previous = (Get-Item previous/*.exe).FullName
+          $installer = (Get-Item dist/ChronosUI-Setup-*.exe).FullName
+          ./scripts/smoke-installer.ps1 -Installer $installer -Previous $previous
 
   # Postgres-backed data-layer tests. GitHub Actions `services:` only run on Linux runners, so this
   # is a dedicated ubuntu job (the `check` matrix is macOS/Windows). It sets TEST_PG_URL so the

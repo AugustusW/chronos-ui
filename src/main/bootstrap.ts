@@ -100,8 +100,11 @@ export interface BuildOpts {
   quitApp?: () => void
   /** Test seam: where the macOS notify-flush LaunchAgent lives. Defaults to the real
    *  ~/Library/LaunchAgents. Injected so a test can exercise the boot-time refresh without
-   *  reading — or rewriting — the developer's own agent. */
+   *  reading — or rewriting — the developer's own agent. Pass `launchctl` as well: the folder
+   *  isolates the file, not the agent launchd has loaded under the same label. */
   launchAgentsDir?: string
+  /** Test seam: runs `launchctl`. Defaults to the real one. */
+  launchctl?: ExecFn
   /** v0.4.0: a second consumer of every RunEvent this boot's `emit` fans out — wired by index.ts
    *  to the tray's `applyRunEvent`, alongside the primary renderer webContents sink below. Mirrors
    *  the renderer's own composite fan-out (src/renderer/src/main.ts's startRunEventBridge callback
@@ -276,14 +279,14 @@ export async function buildMainDeps(app: App, opts: BuildOpts = {}): Promise<Bui
           // bundle is two levels up. In dev there is no bundle, so null disables the branch entirely.
           appBundlePath: packagedBundlePath(app.isPackaged, resourcesPath),
           missCounterPath: join(app.getPath('userData'), 'notify-flush-miss'),
-          exec: (cmd, a) =>
+          exec: opts.launchctl ?? ((cmd, a) =>
             new Promise((resolve) => {
               // launchctl writes failures to stderr — fold it in so a non-zero exit has a useful message.
               execFile(cmd, a, (err, stdout, stderr) => {
                 const code = (err as { code?: number } | null)?.code
                 resolve({ stdout: stdout || stderr || '', exitCode: typeof code === 'number' ? code : err ? 1 : 0 })
               })
-            }),
+            })),
           writeFile: (p, c) => {
             mkdirSync(dirname(p), { recursive: true })
             writeFileSync(p, c)
